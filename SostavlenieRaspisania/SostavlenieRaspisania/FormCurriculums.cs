@@ -6,29 +6,17 @@ namespace ProjectSchedule.Forms;
 public partial class FormCurriculums : Form
 {
     private readonly IUnityContainer _container;
-    private readonly ICurriculumRepository _curriculumRepository;
+    private readonly ICurriculumRepository _repository;
 
-    public FormCurriculums(IUnityContainer container, ICurriculumRepository curriculumRepository)
+    public FormCurriculums(IUnityContainer container, ICurriculumRepository repository)
     {
         InitializeComponent();
         _container = container ?? throw new ArgumentNullException(nameof(container));
-        _curriculumRepository = curriculumRepository
-            ?? throw new ArgumentNullException(nameof(curriculumRepository));
+        _repository = repository ?? throw new ArgumentNullException(nameof(repository));
         StartPosition = FormStartPosition.CenterParent;
     }
 
-    private void FormCurriculums_Load(object sender, EventArgs e)
-    {
-        try
-        {
-            LoadList();
-        }
-        catch (Exception ex)
-        {
-            MessageBox.Show(ex.Message, "Ошибка при загрузке",
-                MessageBoxButtons.OK, MessageBoxIcon.Error);
-        }
-    }
+    private void FormCurriculums_Load(object sender, EventArgs e) => LoadList();
 
     private void ButtonAdd_Click(object sender, EventArgs e)
     {
@@ -39,25 +27,23 @@ public partial class FormCurriculums : Form
         }
         catch (Exception ex)
         {
-            MessageBox.Show(ex.Message, "Ошибка при добавлении",
-                MessageBoxButtons.OK, MessageBoxIcon.Error);
+            // Показываем полную цепочку ошибок
+            MessageBox.Show(ex.ToString(), "Полная ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
 
     private void LoadList()
     {
-        dataGridViewData.DataSource = _curriculumRepository.ReadCurriculums();
-        if (dataGridViewData.Columns["Id"] != null)
+        try
         {
-            dataGridViewData.Columns["Id"].Visible = false;
+            dataGridViewData.DataSource = _repository.ReadCurriculums();
+            if (dataGridViewData.Columns["Id"] != null) dataGridViewData.Columns["Id"].Visible = false;
+            if (dataGridViewData.Columns["DisciplineId"] != null) dataGridViewData.Columns["DisciplineId"].Visible = false;
+            if (dataGridViewData.Columns["GroupId"] != null) dataGridViewData.Columns["GroupId"].Visible = false;
         }
-        if (dataGridViewData.Columns["DisciplineId"] != null)
+        catch (Exception ex)
         {
-            dataGridViewData.Columns["DisciplineId"].Visible = false;
-        }
-        if (dataGridViewData.Columns["GroupId"] != null)
-        {
-            dataGridViewData.Columns["GroupId"].Visible = false;
+            MessageBox.Show(ex.InnerException?.Message ?? ex.Message, "Ошибка загрузки", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
 }

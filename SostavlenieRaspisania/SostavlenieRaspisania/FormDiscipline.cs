@@ -7,57 +7,40 @@ namespace ProjectSchedule.Forms;
 
 public partial class FormDiscipline : Form
 {
-    private readonly IDisciplineRepository _disciplineRepository;
-    private int? _disciplineId;
+    private readonly IDisciplineRepository _repository;
+    private int? _id;
 
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public int Id
     {
         set
         {
-            try
-            {
-                var discipline = _disciplineRepository.ReadDisciplineById(value);
-                if (discipline == null) throw new InvalidDataException(nameof(discipline));
+            var discipline = _repository.ReadDisciplineById(value);
+            textBoxName.Text = discipline.Name;
+            numericUpDownCourse.Value = discipline.Course;
 
-                textBoxName.Text = discipline.Name;
-                numericUpDownCourse.Value = discipline.Course;
-                _disciplineId = value;
-
-                // Расставляем галочки для редактирования
-                for (int i = 0; i < checkedListBoxType.Items.Count; i++)
-                {
-                    var item = (LessonType)checkedListBoxType.Items[i];
-                    // Если такой тип есть в сохраненном LessonType, ставим галочку
-                    if ((item & discipline.LessonType) != 0 && item != LessonType.None)
-                    {
-                        checkedListBoxType.SetItemChecked(i, true);
-                    }
-                }
-            }
-            catch (Exception ex)
+            for (int i = 0; i < checkedListBoxType.Items.Count; i++)
             {
-                MessageBox.Show(ex.Message, "Ошибка при получении данных",
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+                var item = (LessonType)checkedListBoxType.Items[i];
+                if ((item & discipline.LessonType) != 0 && item != LessonType.None)
+                    checkedListBoxType.SetItemChecked(i, true);
             }
+            _id = value;
         }
     }
 
-    public FormDiscipline(IDisciplineRepository disciplineRepository)
+    public FormDiscipline(IDisciplineRepository repository)
     {
         InitializeComponent();
-        _disciplineRepository = disciplineRepository
-            ?? throw new ArgumentNullException(nameof(disciplineRepository));
+        _repository = repository ?? throw new ArgumentNullException(nameof(repository));
 
-        // Заполняем CheckedListBox значениями из Enum
         checkedListBoxType.Items.Clear();
         foreach (var type in Enum.GetValues(typeof(LessonType)))
         {
-            if ((LessonType)type != LessonType.None) // None нам не нужен в списке
-            {
+            if ((LessonType)type != LessonType.None)
                 checkedListBoxType.Items.Add(type);
-            }
         }
+        StartPosition = FormStartPosition.CenterParent;
     }
 
     private void ButtonSave_Click(object sender, EventArgs e)
@@ -67,35 +50,23 @@ public partial class FormDiscipline : Form
             if (string.IsNullOrWhiteSpace(textBoxName.Text))
                 throw new Exception("Имеются незаполненные поля");
 
-            if (_disciplineId.HasValue)
-                _disciplineRepository.UpdateDiscipline(CreateDiscipline(_disciplineId.Value));
-            else
-                _disciplineRepository.CreateDiscipline(CreateDiscipline(0));
+            LessonType selectedTypes = LessonType.None;
+            foreach (var item in checkedListBoxType.CheckedItems)
+                selectedTypes |= (LessonType)item;
+
+            var discipline = Discipline.CreateEntity(
+                _id ?? 0, textBoxName.Text, Convert.ToInt32(numericUpDownCourse.Value), selectedTypes);
+
+            if (_id.HasValue) _repository.UpdateDiscipline(discipline);
+            else _repository.CreateDiscipline(discipline);
 
             Close();
         }
         catch (Exception ex)
         {
-            MessageBox.Show(ex.Message, "Ошибка при сохранении",
-                MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(ex.InnerException?.Message ?? ex.Message, "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
 
     private void ButtonCancel_Click(object sender, EventArgs e) => Close();
-
-    private Discipline CreateDiscipline(int id)
-    {
-        // Собираем выбранные галочки в одно значение
-        LessonType selectedTypes = LessonType.None;
-        foreach (var item in checkedListBoxType.CheckedItems)
-        {
-            selectedTypes |= (LessonType)item;
-        }
-
-        return Discipline.CreateEntity(
-            id,
-            textBoxName.Text,
-            Convert.ToInt32(numericUpDownCourse.Value),
-            selectedTypes);
-    }
 }

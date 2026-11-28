@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.ComponentModel.DataAnnotations;
 
 namespace ProjectSchedule.Entities;
 
@@ -20,10 +21,14 @@ public class Curriculum
     public string GroupName { get; private set; } = string.Empty;
 
     [DisplayName("Лекции")]
+    [Range(0, 100)]
     public int LectureCount { get; private set; }
 
     [DisplayName("Лабораторные")]
+    [Range(0, 100)]
     public int LabCount { get; private set; }
+
+    private Curriculum() { } // Для EF Core
 
     public static Curriculum CreateOperation(int id, int disciplineId, int groupId,
         int lectureCount, int labCount)

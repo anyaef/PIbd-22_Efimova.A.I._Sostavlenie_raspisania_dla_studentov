@@ -6,39 +6,25 @@ namespace ProjectSchedule.Forms;
 
 public partial class FormTeacher : Form
 {
-    private readonly ITeacherRepository _teacherRepository;
-    private int? _teacherId;
+    private readonly ITeacherRepository _repository;
+    private int? _id;
 
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public int Id
     {
         set
         {
-            try
-            {
-                var teacher = _teacherRepository.ReadTeacherById(value);
-                if (teacher == null)
-                {
-                    throw new InvalidDataException(nameof(teacher));
-                }
-
-                textBoxFirstName.Text = teacher.FirstName;
-                textBoxLastName.Text = teacher.LastName;
-                _teacherId = value;
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show(ex.Message, "Ошибка при получении данных",
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
+            var teacher = _repository.ReadTeacherById(value);
+            textBoxFirstName.Text = teacher.FirstName;
+            textBoxLastName.Text = teacher.LastName;
+            _id = value;
         }
     }
 
-    public FormTeacher(ITeacherRepository teacherRepository)
+    public FormTeacher(ITeacherRepository repository)
     {
         InitializeComponent();
-        _teacherRepository = teacherRepository
-            ?? throw new ArgumentNullException(nameof(teacherRepository));
+        _repository = repository ?? throw new ArgumentNullException(nameof(repository));
         StartPosition = FormStartPosition.CenterParent;
     }
 
@@ -46,32 +32,21 @@ public partial class FormTeacher : Form
     {
         try
         {
-            if (string.IsNullOrWhiteSpace(textBoxFirstName.Text)
-                || string.IsNullOrWhiteSpace(textBoxLastName.Text))
-            {
+            if (string.IsNullOrWhiteSpace(textBoxFirstName.Text) || string.IsNullOrWhiteSpace(textBoxLastName.Text))
                 throw new Exception("Имеются незаполненные поля");
-            }
 
-            if (_teacherId.HasValue)
-            {
-                _teacherRepository.UpdateTeacher(CreateTeacher(_teacherId.Value));
-            }
-            else
-            {
-                _teacherRepository.CreateTeacher(CreateTeacher(0));
-            }
+            var teacher = Teacher.CreateEntity(_id ?? 0, textBoxFirstName.Text, textBoxLastName.Text);
+
+            if (_id.HasValue) _repository.UpdateTeacher(teacher);
+            else _repository.CreateTeacher(teacher);
 
             Close();
         }
         catch (Exception ex)
         {
-            MessageBox.Show(ex.Message, "Ошибка при сохранении",
-                MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(ex.InnerException?.Message ?? ex.Message, "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
 
     private void ButtonCancel_Click(object sender, EventArgs e) => Close();
-
-    private Teacher CreateTeacher(int id) => Teacher.CreateEntity(
-        id, textBoxFirstName.Text, textBoxLastName.Text);
 }

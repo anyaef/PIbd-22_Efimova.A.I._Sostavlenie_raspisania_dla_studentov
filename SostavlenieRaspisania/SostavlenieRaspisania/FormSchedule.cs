@@ -9,7 +9,7 @@ namespace ProjectSchedule.Forms;
 
 public partial class FormSchedule : Form
 {
-    private readonly IScheduleRepository _scheduleRepository;
+    private readonly IScheduleRepository _repository;
 
     public FormSchedule(IScheduleRepository scheduleRepository,
         ICurriculumRepository curriculumRepository,
@@ -17,41 +17,44 @@ public partial class FormSchedule : Form
         IAuditoriumRepository auditoriumRepository)
     {
         InitializeComponent();
+        _repository = scheduleRepository ?? throw new ArgumentNullException(nameof(scheduleRepository));
 
-        _scheduleRepository = scheduleRepository
-            ?? throw new ArgumentNullException(nameof(scheduleRepository));
-
-        var curriculums = curriculumRepository.ReadCurriculums() ?? [];
+        // Привязка учебных планов
+        var curriculums = curriculumRepository.ReadCurriculums().ToList();
         if (curriculums.Any())
         {
-            comboBoxCurriculum.DataSource = curriculums;
+            comboBoxCurriculum.DataSource = null; // Обязательный сброс
             comboBoxCurriculum.DisplayMember = "DisciplineName";
             comboBoxCurriculum.ValueMember = "Id";
+            comboBoxCurriculum.DataSource = curriculums;
         }
 
-        var teachers = teacherRepository.ReadTeachers() ?? [];
+        // Привязка преподавателей
+        var teachers = teacherRepository.ReadTeachers().ToList();
         if (teachers.Any())
         {
-            comboBoxTeacher.DataSource = teachers;
+            comboBoxTeacher.DataSource = null; // Обязательный сброс
             comboBoxTeacher.DisplayMember = "FullName";
             comboBoxTeacher.ValueMember = "Id";
+            comboBoxTeacher.DataSource = teachers;
         }
 
-        var auditoriums = auditoriumRepository.ReadAuditoriums() ?? [];
+        // Привязка аудиторий
+        var auditoriums = auditoriumRepository.ReadAuditoriums().ToList();
         if (auditoriums.Any())
         {
-            comboBoxAuditorium.DataSource = auditoriums;
+            comboBoxAuditorium.DataSource = null; // Обязательный сброс
             comboBoxAuditorium.DisplayMember = "Number";
             comboBoxAuditorium.ValueMember = "Id";
+            comboBoxAuditorium.DataSource = auditoriums;
         }
 
+        // Заполнение типов занятий
         checkedListBoxType.Items.Clear();
         foreach (var type in Enum.GetValues(typeof(LessonType)))
         {
             if ((LessonType)type != LessonType.None)
-            {
                 checkedListBoxType.Items.Add(type);
-            }
         }
 
         StartPosition = FormStartPosition.CenterParent;
@@ -61,36 +64,40 @@ public partial class FormSchedule : Form
     {
         try
         {
-            if (comboBoxCurriculum.SelectedIndex < 0
-                || comboBoxTeacher.SelectedIndex < 0
-                || comboBoxAuditorium.SelectedIndex < 0
-                || checkedListBoxType.CheckedItems.Count == 0)
-            {
+            if (comboBoxCurriculum.SelectedItem == null ||
+                comboBoxTeacher.SelectedItem == null ||
+                comboBoxAuditorium.SelectedItem == null ||
+                checkedListBoxType.CheckedItems.Count == 0)
                 throw new Exception("Имеются незаполненные поля");
-            }
+
+            if (dateTimePickerEnd.Value.TimeOfDay <= dateTimePickerStart.Value.TimeOfDay)
+                throw new Exception("Время окончания должно быть больше времени начала");
+
+            // Достаем объекты напрямую
+            var selectedCurriculum = (Curriculum)comboBoxCurriculum.SelectedItem;
+            var selectedTeacher = (Teacher)comboBoxTeacher.SelectedItem;
+            var selectedAuditorium = (Auditorium)comboBoxAuditorium.SelectedItem;
 
             LessonType selectedType = LessonType.None;
             foreach (var item in checkedListBoxType.CheckedItems)
-            {
                 selectedType |= (LessonType)item;
-            }
 
-            _scheduleRepository.CreateSchedule(Schedule.CreateOperation(
+            var schedule = Schedule.CreateOperation(
                 0,
-                (int)comboBoxCurriculum.SelectedValue!,
-                (int)comboBoxTeacher.SelectedValue!,
-                (int)comboBoxAuditorium.SelectedValue!,
+                selectedCurriculum.Id, // Берем Id
+                selectedTeacher.Id,
+                selectedAuditorium.Id,
                 dateTimePickerDate.Value.Date,
                 dateTimePickerStart.Value.TimeOfDay,
                 dateTimePickerEnd.Value.TimeOfDay,
-                selectedType));
+                selectedType);
 
+            _repository.CreateSchedule(schedule);
             Close();
         }
         catch (Exception ex)
         {
-            MessageBox.Show(ex.Message, "Ошибка при сохранении",
-                MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(ex.InnerException?.Message ?? ex.Message, "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
 
