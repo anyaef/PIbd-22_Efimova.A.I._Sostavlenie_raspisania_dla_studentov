@@ -2,6 +2,9 @@ using Microsoft.EntityFrameworkCore;
 using ProjectSchedule.Data;
 using ProjectSchedule.Entities;
 using Serilog;
+using System;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace ProjectSchedule.Repositories.Implementations;
 
@@ -21,10 +24,17 @@ internal class ScheduleRepository : IScheduleRepository
                     join t in _context.Teachers.AsNoTracking() on s.TeacherId equals t.Id
                     join a in _context.Auditoriums.AsNoTracking() on s.AuditoriumId equals a.Id
                     select Schedule.CreateOperation(
-                        s.Id, s.CurriculumId, s.TeacherId, s.AuditoriumId, s.Date, s.StartTime, s.EndTime, s.Type,
+                        s.Id, s.CurriculumId, s.TeacherId, s.AuditoriumId,
+                        s.Date, // здесь дата из БД (UTC)
+                        s.StartTime, s.EndTime, s.Type,
                         d.Name + " (" + g.Name + ")", t.LastName + " " + t.FirstName, a.Number);
 
-        return query.ToList();
+        return query.ToList().Select(s =>
+        {
+            // ИСПРАВЛЕНИЕ: конвертируем дату обратно в локальное время для отображения
+            s.Date = s.Date.ToLocalTime();
+            return s;
+        });
     }
 
     public void CreateSchedule(Schedule schedule)
