@@ -1,45 +1,30 @@
 ﻿using ProjectSchedule.Entities;
 using ProjectSchedule.Repositories;
 using System.ComponentModel;
-using System.Windows.Forms;
 
 namespace ProjectSchedule.Forms;
 
 public partial class FormStudentGroup : Form
 {
-    private readonly IStudentGroupRepository _studentGroupRepository;
-    private int? _studentGroupId;
+    private readonly IStudentGroupRepository _repository;
+    private int? _id;
 
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public int Id
     {
         set
         {
-            try
-            {
-                var group = _studentGroupRepository.ReadStudentGroupById(value);
-                if (group == null)
-                {
-                    throw new InvalidDataException(nameof(group));
-                }
-
-                textBoxName.Text = group.Name;
-                numericUpDownSize.Value = group.Size;
-                _studentGroupId = value;
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show(ex.Message, "Ошибка при получении данных",
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
+            var group = _repository.ReadStudentGroupById(value);
+            textBoxName.Text = group.Name;
+            numericUpDownSize.Value = group.Size;
+            _id = value;
         }
     }
 
-    public FormStudentGroup(IStudentGroupRepository studentGroupRepository)
+    public FormStudentGroup(IStudentGroupRepository repository)
     {
         InitializeComponent();
-        _studentGroupRepository = studentGroupRepository
-            ?? throw new ArgumentNullException(nameof(studentGroupRepository));
+        _repository = repository ?? throw new ArgumentNullException(nameof(repository));
         StartPosition = FormStartPosition.CenterParent;
     }
 
@@ -48,32 +33,20 @@ public partial class FormStudentGroup : Form
         try
         {
             if (string.IsNullOrWhiteSpace(textBoxName.Text))
-            {
                 throw new Exception("Имеются незаполненные поля");
-            }
 
-            if (_studentGroupId.HasValue)
-            {
-                _studentGroupRepository.UpdateStudentGroup(CreateGroup(_studentGroupId.Value));
-            }
-            else
-            {
-                _studentGroupRepository.CreateStudentGroup(CreateGroup(0));
-            }
+            var group = StudentGroup.CreateEntity(_id ?? 0, textBoxName.Text, Convert.ToInt32(numericUpDownSize.Value));
+
+            if (_id.HasValue) _repository.UpdateStudentGroup(group);
+            else _repository.CreateStudentGroup(group);
 
             Close();
         }
         catch (Exception ex)
         {
-            MessageBox.Show(ex.Message, "Ошибка при сохранении",
-                MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(ex.InnerException?.Message ?? ex.Message, "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
 
     private void ButtonCancel_Click(object sender, EventArgs e) => Close();
-
-    private StudentGroup CreateGroup(int id) => StudentGroup.CreateEntity(
-        id,
-        textBoxName.Text,
-        Convert.ToInt32(numericUpDownSize.Value));
 }

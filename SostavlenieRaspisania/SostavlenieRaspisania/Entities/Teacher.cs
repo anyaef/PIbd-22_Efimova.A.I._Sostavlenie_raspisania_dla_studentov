@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.ComponentModel.DataAnnotations;
 
 namespace ProjectSchedule.Entities;
 
@@ -8,13 +9,19 @@ public class Teacher
     public int Id { get; private set; }
 
     [DisplayName("Имя")]
+    [Required]
+    [MaxLength(50)]
     public string FirstName { get; private set; } = string.Empty;
 
     [DisplayName("Фамилия")]
+    [Required]
+    [MaxLength(50)]
     public string LastName { get; private set; } = string.Empty;
 
     [Browsable(false)]
     public string FullName => $"{LastName} {FirstName}";
+
+    private Teacher() { } // Для EF Core
 
     public static Teacher CreateEntity(int id, string firstName, string lastName)
     {

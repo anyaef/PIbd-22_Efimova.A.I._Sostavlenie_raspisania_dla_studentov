@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.ComponentModel.DataAnnotations;
 using ProjectSchedule.Entities.Enums;
 
 namespace ProjectSchedule.Entities;
@@ -37,6 +38,8 @@ public class Schedule
 
     [DisplayName("Тип занятия")]
     public LessonType Type { get; private set; }
+
+    private Schedule() { } // Для EF Core
 
     public static Schedule CreateOperation(int id, int curriculumId, int teacherId,
         int auditoriumId, DateTime date, TimeSpan startTime, TimeSpan endTime, LessonType type)

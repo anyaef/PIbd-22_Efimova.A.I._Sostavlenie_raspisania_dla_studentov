@@ -7,110 +7,87 @@ namespace ProjectSchedule.Forms;
 public partial class FormAuditoriums : Form
 {
     private readonly IUnityContainer _container;
-    private readonly IAuditoriumRepository _auditoriumRepository;
+    private readonly IAuditoriumRepository _repository;
 
-    public FormAuditoriums(IUnityContainer container, IAuditoriumRepository auditoriumRepository)
+    public FormAuditoriums(IUnityContainer container, IAuditoriumRepository repository)
     {
         InitializeComponent();
         _container = container ?? throw new ArgumentNullException(nameof(container));
-        _auditoriumRepository = auditoriumRepository
-            ?? throw new ArgumentNullException(nameof(auditoriumRepository));
+        _repository = repository ?? throw new ArgumentNullException(nameof(repository));
         StartPosition = FormStartPosition.CenterParent;
     }
 
-    private void FormAuditoriums_Load(object sender, EventArgs e)
-    {
-        try
-        {
-            LoadList();
-        }
-        catch (Exception ex)
-        {
-            MessageBox.Show(ex.Message, "Ошибка при загрузке",
-                MessageBoxButtons.OK, MessageBoxIcon.Error);
-        }
-    }
+    private void FormAuditoriums_Load(object sender, EventArgs e) => LoadList();
 
     private void ButtonAdd_Click(object sender, EventArgs e)
     {
-        try
-        {
-            _container.Resolve<FormAuditorium>().ShowDialog();
-            LoadList();
-        }
-        catch (Exception ex)
-        {
-            MessageBox.Show(ex.Message, "Ошибка при добавлении",
-                MessageBoxButtons.OK, MessageBoxIcon.Error);
-        }
+        _container.Resolve<FormAuditorium>().ShowDialog();
+        LoadList();
     }
 
     private void ButtonUpd_Click(object sender, EventArgs e)
     {
-        if (!TryGetIdentifierFromSelectedRow(out var findId))
-        {
-            return;
-        }
-
-        try
-        {
-            var form = _container.Resolve<FormAuditorium>();
-            form.Id = findId;
-            form.ShowDialog();
-            LoadList();
-        }
-        catch (Exception ex)
-        {
-            MessageBox.Show(ex.Message, "Ошибка при изменении",
-                MessageBoxButtons.OK, MessageBoxIcon.Error);
-        }
+        if (!TryGetId(out var id)) return;
+        var form = _container.Resolve<FormAuditorium>();
+        form.Id = id;
+        form.ShowDialog();
+        LoadList();
     }
 
     private void ButtonDel_Click(object sender, EventArgs e)
     {
-        if (!TryGetIdentifierFromSelectedRow(out var findId))
-        {
-            return;
-        }
-
-        if (MessageBox.Show("Удалить запись?", "Удаление",
-                MessageBoxButtons.YesNo) != DialogResult.Yes)
-        {
-            return;
-        }
+        if (!TryGetId(out var id)) return;
+        if (MessageBox.Show("Удалить запись?", "Удаление", MessageBoxButtons.YesNo) != DialogResult.Yes) return;
 
         try
         {
-            _auditoriumRepository.DeleteAuditorium(findId);
+            _repository.DeleteAuditorium(id);
             LoadList();
         }
         catch (Exception ex)
         {
-            MessageBox.Show(ex.Message, "Ошибка при удалении",
-                MessageBoxButtons.OK, MessageBoxIcon.Error);
+            string errorMsg = ex.InnerException?.Message ?? ex.Message;
+
+            if (errorMsg.Contains("23001") || errorMsg.Contains("23503") || errorMsg.Contains("foreign key constraint"))
+            {
+                MessageBox.Show("Невозможно удалить запись, так как она используется в расписании.",
+                                "Ошибка удаления", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+            else
+            {
+                MessageBox.Show(errorMsg, "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
     }
 
     private void LoadList()
     {
-        dataGridViewData.DataSource = _auditoriumRepository.ReadAuditoriums();
-        if (dataGridViewData.Columns["Id"] != null)
+        try
         {
-            dataGridViewData.Columns["Id"].Visible = false;
+            dataGridViewData.DataSource = _repository.ReadAuditoriums();
+            if (dataGridViewData.Columns.Contains("Id"))
+                dataGridViewData.Columns["Id"].Visible = false;
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.InnerException?.Message ?? ex.Message, "Ошибка загрузки", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
 
-    private bool TryGetIdentifierFromSelectedRow(out int id)
+    private bool TryGetId(out int id)
     {
         id = 0;
         if (dataGridViewData.SelectedRows.Count < 1)
         {
-            MessageBox.Show("Нет выбранной записи", "Ошибка",
-                MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show("Нет выбранной записи", "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
             return false;
         }
 
-        id = Convert.ToInt32(dataGridViewData.SelectedRows[0].Cells["Id"].Value);
-        return true;
+        if (dataGridViewData.SelectedRows[0].DataBoundItem is Auditorium auditorium)
+        {
+            id = auditorium.Id;
+            return true;
+        }
+        return false;
     }
 }

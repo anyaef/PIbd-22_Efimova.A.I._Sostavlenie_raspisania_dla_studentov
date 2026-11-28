@@ -8,36 +8,33 @@ namespace ProjectSchedule.Forms;
 
 public partial class FormCurriculum : Form
 {
-    // Объявляем поле на уровне класса (вот тут была ошибка, если скобка съехала)
-    private readonly ICurriculumRepository _curriculumRepository;
+    private readonly ICurriculumRepository _repository;
 
     public FormCurriculum(ICurriculumRepository curriculumRepository,
         IDisciplineRepository disciplineRepository,
         IStudentGroupRepository studentGroupRepository)
     {
-        // 1. Сначала инициализируем компоненты формы
         InitializeComponent();
+        _repository = curriculumRepository ?? throw new ArgumentNullException(nameof(curriculumRepository));
 
-        // 2. Сохраняем репозиторий (с защитой от null)
-        _curriculumRepository = curriculumRepository
-            ?? throw new ArgumentNullException(nameof(curriculumRepository));
-
-        // 3. Безопасная привязка дисциплин
-        var disciplines = disciplineRepository.ReadDisciplines() ?? [];
+        // Привязка дисциплин
+        var disciplines = disciplineRepository.ReadDisciplines().ToList();
         if (disciplines.Any())
         {
-            comboBoxDiscipline.DataSource = disciplines;
+            comboBoxDiscipline.DataSource = null; // Обязательный сброс перед настройкой
             comboBoxDiscipline.DisplayMember = "Name";
             comboBoxDiscipline.ValueMember = "Id";
+            comboBoxDiscipline.DataSource = disciplines;
         }
 
-        // 4. Безопасная привязка групп
-        var groups = studentGroupRepository.ReadStudentGroups() ?? [];
+        // Привязка групп
+        var groups = studentGroupRepository.ReadStudentGroups().ToList();
         if (groups.Any())
         {
-            comboBoxGroup.DataSource = groups;
+            comboBoxGroup.DataSource = null; // Обязательный сброс
             comboBoxGroup.DisplayMember = "Name";
             comboBoxGroup.ValueMember = "Id";
+            comboBoxGroup.DataSource = groups;
         }
 
         StartPosition = FormStartPosition.CenterParent;
@@ -47,25 +44,25 @@ public partial class FormCurriculum : Form
     {
         try
         {
-            if (comboBoxDiscipline.SelectedIndex < 0
-                || comboBoxGroup.SelectedIndex < 0)
-            {
+            if (comboBoxDiscipline.SelectedItem == null || comboBoxGroup.SelectedItem == null)
                 throw new Exception("Имеются незаполненные поля");
-            }
 
-            _curriculumRepository.CreateCurriculum(Curriculum.CreateOperation(
+            var selectedDiscipline = (Discipline)comboBoxDiscipline.SelectedItem;
+            var selectedGroup = (StudentGroup)comboBoxGroup.SelectedItem;
+
+            var curriculum = Curriculum.CreateOperation(
                 0,
-                (int)comboBoxDiscipline.SelectedValue!,
-                (int)comboBoxGroup.SelectedValue!,
+                selectedDiscipline.Id,
+                selectedGroup.Id,
                 Convert.ToInt32(numericUpDownLectureCount.Value),
-                Convert.ToInt32(numericUpDownLabCount.Value)));
+                Convert.ToInt32(numericUpDownLabCount.Value));
 
+            _repository.CreateCurriculum(curriculum);
             Close();
         }
         catch (Exception ex)
         {
-            MessageBox.Show(ex.Message, "Ошибка при сохранении",
-                MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(ex.InnerException?.Message ?? ex.Message, "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
 

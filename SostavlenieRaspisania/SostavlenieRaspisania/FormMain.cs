@@ -13,75 +13,25 @@ public partial class FormMain : Form
         StartPosition = FormStartPosition.CenterScreen;
     }
 
-    private void AuditoriumsMenuItem_Click(object sender, EventArgs e)
+    private void ShowForm<T>() where T : Form
     {
         try
         {
-            _container.Resolve<FormAuditoriums>().ShowDialog();
+            _container.Resolve<T>().ShowDialog();
         }
         catch (Exception ex)
         {
-            MessageBox.Show(ex.Message, "Ошибка при загрузке", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            var realError = ex.InnerException?.InnerException?.Message
+                         ?? ex.InnerException?.Message
+                         ?? ex.Message;
+            MessageBox.Show(realError, "Ошибка при загрузке", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
 
-    private void StudentGroupsMenuItem_Click(object sender, EventArgs e)
-    {
-        try
-        {
-            _container.Resolve<FormStudentGroups>().ShowDialog();
-        }
-        catch (Exception ex)
-        {
-            MessageBox.Show(ex.Message, "Ошибка при загрузке", MessageBoxButtons.OK, MessageBoxIcon.Error);
-        }
-    }
-
-    private void TeachersMenuItem_Click(object sender, EventArgs e)
-    {
-        try
-        {
-            _container.Resolve<FormTeachers>().ShowDialog();
-        }
-        catch (Exception ex)
-        {
-            MessageBox.Show(ex.Message, "Ошибка при загрузке", MessageBoxButtons.OK, MessageBoxIcon.Error);
-        }
-    }
-
-    private void DisciplinesMenuItem_Click(object sender, EventArgs e)
-    {
-        try
-        {
-            _container.Resolve<FormDisciplines>().ShowDialog();
-        }
-        catch (Exception ex)
-        {
-            MessageBox.Show(ex.Message, "Ошибка при загрузке", MessageBoxButtons.OK, MessageBoxIcon.Error);
-        }
-    }
-
-    private void CurriculumsMenuItem_Click(object sender, EventArgs e)
-    {
-        try
-        {
-            _container.Resolve<FormCurriculums>().ShowDialog();
-        }
-        catch (Exception ex)
-        {
-            MessageBox.Show(ex.Message, "Ошибка при загрузке", MessageBoxButtons.OK, MessageBoxIcon.Error);
-        }
-    }
-
-    private void SchedulesMenuItem_Click(object sender, EventArgs e)
-    {
-        try
-        {
-            _container.Resolve<FormSchedules>().ShowDialog();
-        }
-        catch (Exception ex)
-        {
-            MessageBox.Show(ex.Message, "Ошибка при загрузке", MessageBoxButtons.OK, MessageBoxIcon.Error);
-        }
-    }
+    private void AuditoriumsMenuItem_Click(object sender, EventArgs e) => ShowForm<FormAuditoriums>();
+    private void StudentGroupsMenuItem_Click(object sender, EventArgs e) => ShowForm<FormStudentGroups>();
+    private void TeachersMenuItem_Click(object sender, EventArgs e) => ShowForm<FormTeachers>();
+    private void DisciplinesMenuItem_Click(object sender, EventArgs e) => ShowForm<FormDisciplines>();
+    private void CurriculumsMenuItem_Click(object sender, EventArgs e) => ShowForm<FormCurriculums>();
+    private void SchedulesMenuItem_Click(object sender, EventArgs e) => ShowForm<FormSchedules>();
 }
