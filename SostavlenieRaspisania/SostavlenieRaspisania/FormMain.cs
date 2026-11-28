@@ -34,4 +34,9 @@ public partial class FormMain : Form
     private void DisciplinesMenuItem_Click(object sender, EventArgs e) => ShowForm<FormDisciplines>();
     private void CurriculumsMenuItem_Click(object sender, EventArgs e) => ShowForm<FormCurriculums>();
     private void SchedulesMenuItem_Click(object sender, EventArgs e) => ShowForm<FormSchedules>();
+
+    private void ExcelReportMenuItem_Click(object sender, EventArgs e) => ShowForm<FormExcelReport>();
+    private void WordReportMenuItem_Click(object sender, EventArgs e) => ShowForm<FormWordReport>();
+
+    private void PdfReportMenuItem_Click(object sender, EventArgs e) => ShowForm<FormPdfReport>();
 }

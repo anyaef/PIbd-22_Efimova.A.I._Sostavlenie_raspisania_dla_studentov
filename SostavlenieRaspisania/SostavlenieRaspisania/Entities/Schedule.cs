@@ -28,7 +28,7 @@ public class Schedule
     public string AuditoriumName { get; private set; } = string.Empty;
 
     [DisplayName("Äàòà")]
-    public DateTime Date { get; private set; }
+    public DateTime Date { get; set; } // <--- ÑÄÅËÀË SET ÏÓÁËÈ×ÍÛÌ ÄËß ÊÎÍÂÅĞÒÀÖÈÈ Â LINQ
 
     [DisplayName("Íà÷àëî")]
     public TimeSpan StartTime { get; private set; }

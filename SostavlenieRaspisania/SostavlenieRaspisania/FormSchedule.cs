@@ -1,9 +1,9 @@
-﻿using System;
-using System.Linq;
-using System.Windows.Forms;
-using ProjectSchedule.Entities;
+﻿using ProjectSchedule.Entities;
 using ProjectSchedule.Entities.Enums;
 using ProjectSchedule.Repositories;
+using System;
+using System.Linq;
+using System.Windows.Forms;
 
 namespace ProjectSchedule.Forms;
 
@@ -19,37 +19,33 @@ public partial class FormSchedule : Form
         InitializeComponent();
         _repository = scheduleRepository ?? throw new ArgumentNullException(nameof(scheduleRepository));
 
-        // Привязка учебных планов
         var curriculums = curriculumRepository.ReadCurriculums().ToList();
         if (curriculums.Any())
         {
-            comboBoxCurriculum.DataSource = null; // Обязательный сброс
+            comboBoxCurriculum.DataSource = null;
             comboBoxCurriculum.DisplayMember = "DisciplineName";
             comboBoxCurriculum.ValueMember = "Id";
             comboBoxCurriculum.DataSource = curriculums;
         }
 
-        // Привязка преподавателей
         var teachers = teacherRepository.ReadTeachers().ToList();
         if (teachers.Any())
         {
-            comboBoxTeacher.DataSource = null; // Обязательный сброс
+            comboBoxTeacher.DataSource = null;
             comboBoxTeacher.DisplayMember = "FullName";
             comboBoxTeacher.ValueMember = "Id";
             comboBoxTeacher.DataSource = teachers;
         }
 
-        // Привязка аудиторий
         var auditoriums = auditoriumRepository.ReadAuditoriums().ToList();
         if (auditoriums.Any())
         {
-            comboBoxAuditorium.DataSource = null; // Обязательный сброс
+            comboBoxAuditorium.DataSource = null;
             comboBoxAuditorium.DisplayMember = "Number";
             comboBoxAuditorium.ValueMember = "Id";
             comboBoxAuditorium.DataSource = auditoriums;
         }
 
-        // Заполнение типов занятий
         checkedListBoxType.Items.Clear();
         foreach (var type in Enum.GetValues(typeof(LessonType)))
         {
@@ -73,7 +69,6 @@ public partial class FormSchedule : Form
             if (dateTimePickerEnd.Value.TimeOfDay <= dateTimePickerStart.Value.TimeOfDay)
                 throw new Exception("Время окончания должно быть больше времени начала");
 
-            // Достаем объекты напрямую
             var selectedCurriculum = (Curriculum)comboBoxCurriculum.SelectedItem;
             var selectedTeacher = (Teacher)comboBoxTeacher.SelectedItem;
             var selectedAuditorium = (Auditorium)comboBoxAuditorium.SelectedItem;
@@ -82,12 +77,15 @@ public partial class FormSchedule : Form
             foreach (var item in checkedListBoxType.CheckedItems)
                 selectedType |= (LessonType)item;
 
+            // ИСПРАВЛЕНИЕ: приводим дату к UTC перед сохранением
+            var dateUtc = dateTimePickerDate.Value.Date.ToUniversalTime();
+
             var schedule = Schedule.CreateOperation(
                 0,
-                selectedCurriculum.Id, // Берем Id
+                selectedCurriculum.Id,
                 selectedTeacher.Id,
                 selectedAuditorium.Id,
-                dateTimePickerDate.Value.Date,
+                dateUtc,
                 dateTimePickerStart.Value.TimeOfDay,
                 dateTimePickerEnd.Value.TimeOfDay,
                 selectedType);
